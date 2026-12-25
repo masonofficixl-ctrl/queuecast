@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>QUEUECAST overlay</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}
+#o{position:absolute;color:#fff;font:700 22px "Segoe UI",sans-serif;text-shadow:0 0 3px #000,0 2px 4px #000;display:flex;flex-direction:column;overflow:hidden;overflow-wrap:anywhere}
+h1{margin:0;font-size:1.6em;letter-spacing:.04em}small{font-size:.75em;font-weight:600}
+.new{animation:in .4s ease-out}@keyframes in{from{opacity:0;transform:translateX(-24px)}}</style>
+<div id="o"></div>
+<script>
+const test=location.search.includes('test');let seen=new Set();
+function draw(s){
+  const c=s.settings.overlay,o=document.getElementById('o'),q=test?['SampleViewer1','SampleViewer2','SampleViewer3']:s.queue,cur=test?'SamplePlayer':s.current;
+  Object.assign(o.style,{width:c.width+'px',maxWidth:'100vw',height:c.height+'px',left:c.x+'px',top:c.y+'px',fontSize:c.size+'px',gap:(c.compact?2:c.gap)+'px',opacity:c.opacity/100});
+  o.replaceChildren();
+  const add=(tag,text,cls)=>{const e=o.appendChild(document.createElement(tag));e.textContent=text;if(cls)e.className=cls};
+  if(c.title)add('h1','QUEUE');
+  if(c.current&&cur)add('div','Now testing: '+(c.names?'@'+cur:'a viewer'));
+  add('small',(test?3:q.length)+' waiting'+(s.settings.open?'':', queue paused'));
+  if(c.hint&&s.settings.open)add('small',s.settings.instructions.replaceAll('{keyword}',s.settings.keyword));
+  q.slice(0,c.compact?5:50).forEach((n,i)=>add('div',(c.numbers?(i+1)+'. ':'')+(c.names?'@'+n:'Viewer'),seen.has(n)?'':'new'));
+  seen=new Set(q);
+}
+(function open(){const w=new WebSocket('ws://'+location.host);w.onmessage=e=>draw(JSON.parse(e.data));w.onclose=()=>setTimeout(open,2000)})();
+</script>

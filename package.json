@@ -1,0 +1,5 @@
+{"name":"queuecast","productName":"QUEUECAST","version":"1.0.0","description":"Your Stream. Your Queue. Automatically.","author":"QUEUECAST","type":"module","main":"main.js",
+"scripts":{"start":"electron .","dist":"electron-builder --win --publish never"},
+"dependencies":{"tiktok-live-connector":"2.6.0","ws":"8.23.4"},
+"devDependencies":{"electron":"45.7.0","electron-builder":"26.18.1"},
+"build":{"appId":"app.queuecast.desktop","files":["*.js","public/**"],"win":{"target":"nsis","icon":"build/icon.png"},"nsis":{"oneClick":true,"createDesktopShortcut":true,"artifactName":"QUEUECAST-Setup.exe"}}}
