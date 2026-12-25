@@ -12,7 +12,13 @@ iframe{width:100%;height:460px;border:1px solid #ffffff33;background:#333}label{
 <nav><b>QUEUECAST</b></nav>
 <main><header><span>Your Stream. Your Queue. Automatically.</span><span id="st"></span></header>
 <section title="Overview"><div class="card" id="sum"></div><div class="card" id="note"></div></section>
-<section title="TikTok Connection"><div class="card"><input id="user" placeholder="TikTok username"><button id="go">Connect</button><button data-c="disconnect">Disconnect</button><p id="err"></p><p id="act"></p></div></section>
+<section title="TikTok Connection"><div class="card"><input id="user" placeholder="TikTok username"><button id="go">Connect</button><button data-c="disconnect">Disconnect</button><p id="err"></p><p id="act"></p><details><summary>Show Technical Details</summary><pre id="det" style="white-space:pre-wrap"></pre></details></div>
+<div class="card"><b>Connection diagnostics</b><div id="diag"></div></div>
+<div class="card">Clicking Connect opens your TikTok LIVE page in a second window. Log in or complete any check there, and keep that window open while you stream. The status turns green once a chat message appears.</div></section>
+<section title="TikTok Connection"><div class="card"><input id="user" placeholder="TikTok username"><button id="go">Connect</button><button data-c="disconnect">Disconnect</button><p id="err"></p><p id="act"></p><details><summary>Show Technical Details</summary><pre id="det" style="white-space:pre-wrap"></pre></details></div>
+<div class="card"><b>Connection diagnostics</b><div id="diag"></div></div>
+<div class="card">Free Euler Stream API key (Community plan, from eulerstream.com)<br><input id="key" type="password" placeholder="Paste key"><button id="savekey">Save key</button> <span id="haskey"></span></div>
+<div class="card">Only if Room ID lookup fails: enter your LIVE Room ID<br><input id="room" placeholder="Room ID"><button id="goroom">Connect with Room ID</button></div></section>
 <section title="Live Queue"><div class="card"><button data-c="next">Next player</button><button id="pause"></button><button data-c="clear" data-ask="Clear the queue?">Clear queue</button><button data-c="reset" data-ask="Reset this session?">Reset session</button><h3 id="cur"></h3><div id="list"></div></div>
 <div class="card">Keyword <input id="kw"><button id="savekw">Save keyword</button><p>Viewer instructions ({keyword} is filled in for you)</p><textarea id="ins"></textarea><button id="saveins">Save instructions</button></div></section>
 <section title="Overlay Studio"><div class="card"><button data-c="copy">Copy overlay link</button> <span id="url"></span><div id="opts"></div><button data-c="overlayDefaults">Restore defaults</button></div><p>Preview with sample names. Viewers never see these unless you add ?test to your overlay link.</p><iframe src="/overlay?test"></iframe></section>
@@ -36,7 +42,10 @@ function draw(){
   $('st').textContent='● '+S.status.toUpperCase();$('st').className=S.status;
   $('sum').textContent=`TikTok: ${S.status}. Waiting: ${S.queue.length}. Testing: ${S.current?'@'+S.current:'nobody'}. Keyword: ${s.keyword}. Queue: ${s.open?'open':'paused'}. Overlay: add ${location.origin}/overlay to your streaming software.`;
   $('note').textContent=S.note||'No one has joined yet.';
-  $('err').textContent=S.error;$('act').textContent=`${S.chats} chat messages received`;
+  $('err').textContent=S.error||{connecting:'CONNECTING: Waiting for chat in the TikTok window. Send a test message if chat is quiet.',connected:'CONNECTED: Successfully connected to TikTok LIVE.'}[S.status]||'';
+  $('det').textContent=S.details||'No errors.';
+  const names={user:'Username format',page:'LIVE page',chat:'Chat found on page',messages:'New messages received'},marks={pass:'✅ Passed',fail:'❌ Failed',waiting:'… Not confirmed'};
+  $('diag').replaceChildren(...Object.entries(names).map(([k,t])=>{const r=document.createElement('div');r.className='row';r.append(t,marks[S.diag[k]]);return r}));$('act').textContent=`${S.chats} chat messages received`;
   $('cur').textContent='Now testing: '+(S.current?'@'+S.current:'nobody');
   $('pause').textContent=s.open?'Pause queue':'Resume queue';
   $('ver').textContent='Version '+S.version;

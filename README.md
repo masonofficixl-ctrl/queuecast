@@ -11,4 +11,4 @@ Install, open, go to TikTok Connection, enter your username while LIVE, and clic
 In Overlay Studio, copy the link and add it as a browser/link source. Keep QUEUECAST open while streaming.
 
 ## Limits
-TikTok has no official LIVE chat API. This uses tiktok-live-connector, an unofficial library that relies on a third-party signing service (Euler Stream). It can be rate limited or stop working.
+Chat is read from your TikTok LIVE page in a second window. Keep it open. A TikTok layout change can stop it working, busy chats may drop messages, names may be display names, and TikTok's terms restrict automated data collection.

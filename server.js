@@ -3,58 +3,53 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {WebSocketServer} from 'ws';
-import {TikTokLiveConnection,WebcastEvent,ControlEvent} from 'tiktok-live-connector';
 
+const fresh=()=>({user:'waiting',page:'waiting',chat:'waiting',messages:'waiting'});
 const PORT=3000, HOSTS=[`localhost:${PORT}`,`127.0.0.1:${PORT}`];
 const defaults=()=>({username:'',keyword:'!queue',open:true,startup:false,
   instructions:'Want your Roblox game tested? Type {keyword} in the chat to join the queue!',
   overlay:{width:420,height:720,size:22,gap:8,x:16,y:16,opacity:100,title:true,numbers:true,names:true,current:true,hint:true,compact:false}});
 
-export async function start({dir,version='dev',copy=()=>{},startup=()=>{}}){
+export async function start({dir,version='dev',copy=()=>{},startup=()=>{},open}){
   const file=path.join(dir,'queuecast.json'), key=crypto.randomBytes(24).toString('hex');
   let data={settings:defaults(),queue:[],current:null};
   try{const d=JSON.parse(fs.readFileSync(file));data={...data,...d,settings:{...defaults(),...d.settings,overlay:{...defaults().overlay,...d.settings?.overlay}}}}catch{}
-  let status='disconnected', error='', note='', chats=0, conn=null, retry, tries=0;
+  let status='disconnected', error='', note='', chats=0, conn=null, details='', diag=fresh();
   const clients=new Set();
   const push=()=>{
     fs.writeFileSync(file+'.tmp',JSON.stringify(data));fs.renameSync(file+'.tmp',file);
     for(const c of clients){
       const s={...data,status};
-      c.send(JSON.stringify(c.admin?{...s,error,note,chats,version}:s));
+      c.send(JSON.stringify(c.admin?{...s,error,details,diag,note,chats,version}:s));
     }
   };
   const join=name=>{
     if(!name||data.current===name||data.queue.includes(name)||data.queue.length>=500)return;
     data.queue.push(name);note=`@${name} joined the queue`;
   };
-  function drop(){clearTimeout(retry);const c=conn;conn=null;c?.disconnect()?.catch?.(()=>{})}
-  async function connect(){
-    drop();status='connecting';error='';push();
-    const c=conn=new TikTokLiveConnection(data.settings.username,{processInitialData:false});
-    c.on(WebcastEvent.CHAT,m=>{
+  function drop(){const c=conn;conn=null;c?.close?.()}
+  function connect(){
+    drop();status='connecting';error='';details='';diag={...fresh(),user:'pass'};
+    const c=conn={};
+    const lost=(why,detail='')=>{
       if(c!==conn)return;
-      chats++;
-      const text=String(m.comment??m.content??'').trim().toLowerCase();
-      if(data.settings.open&&text===data.settings.keyword)join(m.user?.uniqueId||m.user?.displayId);
-      push();
-    });
-    const lost=why=>{
-      if(c!==conn)return;
-      conn=null;status='disconnected';error=why;
-      if(tries++<5){error+=' Trying again in 10 seconds.';retry=setTimeout(connect,10000)}
-      push();
+      conn=null;status='disconnected';error=why;details=String(detail||why);
+      diag[diag.chat==='pass'?'page':'chat']='fail';push();
     };
-    c.on(ControlEvent.DISCONNECTED,()=>lost('The LIVE chat connection dropped.'));
-    c.on(ControlEvent.ERROR,e=>console.error(e?.info||e));
-    try{await c.connect();if(c!==conn)return c.disconnect();status='connected';tries=0;push()}
-    catch(e){
-      if(c!==conn)return;
-      conn=null;status='disconnected';
-      error=`Could not connect. Check the username and that you are LIVE. (${e?.message||e})`;push();
-    }
+    try{
+      c.close=open(data.settings.username,{
+        ready:()=>{if(c!==conn)return;status='connected';diag.page=diag.chat='pass';push()},
+        message:(name,text)=>{
+          if(c!==conn)return;
+          chats++;diag.messages='pass';
+          if(data.settings.open&&String(text).trim().toLowerCase()===data.settings.keyword)join(String(name));
+          push();
+        },
+        lost});
+    }catch(e){lost('CONNECTION ERROR: The chat window could not be opened.',e.stack)}
   }
   const run={
-    connect:v=>{const u=String(v).trim().replace(/^@/,'');if(!/^[\w.]{2,32}$/.test(u)){error='Enter a valid TikTok username.';return}data.settings.username=u;tries=0;connect()},
+    connect:v=>{const u=String(v).trim().replace(/^@/,'');if(!/^[\w.]{2,32}$/.test(u)){error='Enter a valid TikTok username.';return}data.settings.username=u;connect()},
     disconnect:()=>{drop();status='disconnected';error=''},
     keyword:v=>{const k=String(v).trim().toLowerCase();if(/^\S{1,30}$/.test(k))data.settings.keyword=k},
     instructions:v=>data.settings.instructions=String(v).slice(0,200),
